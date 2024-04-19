@@ -1,0 +1,16 @@
+name: matching_extension # Will be concatenated with the group_id to an ID
+author: Daniela Rotelli
+env_yml_path: /Users/danielarotelli/Desktop/Findhr_Knime/knime_nodes_tutorial_findhr/findhr_conda_env.yml # This is necessary for bundling, but not needed during development
+  # osx-64: <env_for_intel_mac>
+  # osx-arm64: /Users/danielarotelli/Desktop/Findhr_Knime/knime_nodes_tutorial_findhr/findhr_conda_env.yml # available starting from KNIME Analytics Platform 4.7
+  # linux-64: <env_for_linux>
+  # win-64: <env_for_win>
+extension_module: matching_extension # The .py Python module containing the nodes of your extension
+description: Matching Extension # Human readable bundle name / description
+long_description: This node matches all items of the first input table with all items of the second input table and return a float value. 
+                  For every element in the list of attributes, the node verifies if the list of items outlined in table 1 align with the items listed in table 2.
+                  If there is a match, the resulting float value falls between the range of 0 and 1. A value of 1 indicates a perfect match, whereas a value of 0 indicates no match at all.
+group_id: findhr.tutorial
+version: 0.1.0 # Version of this Python node extension
+vendor: Università di Pisa, Pisa, Italy
+license_file: LICENSE.TXT # Best practice: put your LICENSE.TXT next to the knime.yml; otherwise you would need to change to path/to/LICENSE.txt
