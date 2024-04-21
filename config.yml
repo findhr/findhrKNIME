@@ -1,4 +1,4 @@
-findhr.tutorial.matching_extension: # {group_id}.{name} from the knime.yml
-  src: /Users/danielarotelli/Desktop/Findhr_Knime/knime_nodes_tutorial_findhr/tutorial_extension # Path to folder containing the extension files
+findhr.knime_nodes.matching_extension: # {group_id}.{name} from the knime.yml # This is the EXTENSION ID
+  src: /Users/danielarotelli/Desktop/Findhr_Knime/Knime_python_nodes/knime_extension # Path to folder containing the extension files
   conda_env_path: /Users/danielarotelli/miniconda3/envs/findhr_env # Path to the Python environment to use
   debug_mode: true # Optional line, if set to true, it will always use the latest changes of execute/configure, when that method is used within the KNIME Analytics Platform

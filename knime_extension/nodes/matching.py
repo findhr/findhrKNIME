@@ -2,18 +2,20 @@
 Matching Item List | Version: 0.1.0 | Author: Daniela Rotelli
 """
 
-import logging
+# import logging
 import knime.extension as knext
 import ast
 
-LOGGER = logging.getLogger(__name__)
+# LOGGER = logging.getLogger(__name__)
 
-Matching_Category = knext.category(path="/community",
-                                   level_id="matching_extension",
-                                   name="Matching Category",
-                                   description="TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO",
-                                   icon="icons/icon.png")
-
+category = knext.category(
+    path="/findhr_extension",
+    level_id="matching",
+    name="Matching Extension",
+    description="Nodes that match items and return a [0,1] double value.",
+    icon="icons/matching_icon.png",
+    after=""
+)
 
 
 ########################
@@ -51,8 +53,8 @@ class MyParametersList:
 
 @knext.node(name="Matching Item List",
             node_type=knext.NodeType.MANIPULATOR,
-            icon_path="icons/puzzle.png",
-            category=Matching_Category)  # The node’s location in the Platform’s Node Repository
+            icon_path="icons/matching_icon.png",
+            category=category)  # The node’s location in the Platform’s Node Repository
 @knext.input_table(name="Left Table Input", description="Read left table data")
 @knext.input_table(name="Right Table Input", description="Read right table data")
 @knext.output_table(name="Matching Output", description="The matching output as a float value")
@@ -152,9 +154,9 @@ class MyParametersNumber:
 
 
 @knext.node(name="Matching Range",
-            node_type=knext.NodeType.LEARNER,
-            icon_path="icons/puzzle.png",
-            category=Matching_Category)  # The node’s location in the Platform’s Node Repository
+            node_type=knext.NodeType.MANIPULATOR,
+            icon_path="icons/matching_icon.png",
+            category=category)  # The node’s location in the Platform’s Node Repository
 @knext.input_table(name="Left Table Input", description="Read left table data")
 @knext.input_table(name="Right Table Input", description="Read right table data")
 @knext.output_table(name="Matching Output", description="The matching output as a float value")
@@ -174,11 +176,13 @@ class MatchingRangeFunction(knext.PythonNode):
 
     def execute(self, exec_context: knext.ExecutionContext, left_table: knext.Table,
                 right_table: knext.Table) -> knext.Table:
+
         """
          TODO TODO TODO TODO TODO TODO TODO TODO TODO
         Parameters:
             left_table:
             right_table:
+            exec_context:
 
         Returns:
             Int value:
