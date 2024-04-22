@@ -2,7 +2,6 @@
 Matching Item List | Version: 0.1.0 | Author: Daniela Rotelli
 """
 
-import logging
 import knime.extension as knext
 
 
@@ -16,7 +15,7 @@ category = knext.category(
 )
 
 
-@knext.node(name="My Template Node", node_type=knext.NodeType.LEARNER, icon_path="icons/ranking_icon.png", category=category)
+@knext.node(name="Test Ranking", node_type=knext.NodeType.VISUALIZER, icon_path="icons/ranking_icon.png", category=category)
 @knext.input_table(name="Input Data", description="We read data from here")
 # @knext.input_table(name="Tutorial: Input Data 2", description="We also read data from here") ### Tutorial step 11: Uncomment to create a new input port
 @knext.output_table(name="Output Data", description="Whatever the node has produced")

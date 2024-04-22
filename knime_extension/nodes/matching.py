@@ -1,18 +1,17 @@
 """
-Matching Item List | Version: 0.1.0 | Author: Daniela Rotelli
+Matching Item List | Version: 0.1.0 | Author: Daniela Rotelli | Vendor: Università di Pisa | FINDHR Project
 """
 
-# import logging
 import knime.extension as knext
 import ast
 
-# LOGGER = logging.getLogger(__name__)
 
+# The node’s location in the Platform’s Node Repository
 category = knext.category(
     path="/findhr_extension",
     level_id="matching",
     name="Matching Extension",
-    description="Nodes that match items and return a [0,1] double value.",
+    description="Nodes that match items and return a float [0,1] value.",
     icon="icons/matching_icon.png",
     after=""
 )
@@ -24,44 +23,103 @@ category = knext.category(
 ########################
 ########################
 
-@knext.parameter_group(label="Parameter Settings")
+@knext.parameter_group(label="Node Parameter Settings")
 class MyParametersList:
-    left_feature_column = knext.ColumnParameter(label="Left Table Column feature",
-                                                description="Column of the left table to be selected.",
-                                                port_index=0,
-                                                include_row_key=False,
-                                                include_none_column=False)
 
-    right_feature_column = knext.ColumnParameter(label="Right Table Column feature",
-                                                 description="Column of the right table to be selected.",
-                                                 port_index=1,
-                                                 include_row_key=False,
-                                                 include_none_column=False)
+    """
+    Settings to configure how the node should work.
+    """
 
-    matching_column = knext.ColumnParameter(label="Column to join on",
-                                            description="Column or index level names to join on. The column name to join on must be the same in both table.",
-                                            port_index=0,
-                                            include_row_key=False,
-                                            include_none_column=False)
+    left_feature_column = knext.ColumnParameter(
+        "Left Table Column feature",
+        """
+        Column of the left table to select. The input must contain a **list of strings** in each row or a **N/A** value. 
+        
+        If in the original format, e.g. *pickle*, there was a list of elements, which were then converted to a 
+        string in the conversion to *csv* format, the node returns the data to its original state in list format.
+        """,
+        port_index=0,
+        include_row_key=False,
+        include_none_column=False)
+
+    right_feature_column = knext.ColumnParameter(
+        "Right Table Column feature",
+        """
+        Column of the right table to select. The input must contain a **list of strings** in each row or a **N/A** value. 
+        
+        If in the original format, e.g. *pickle*, there was a list of elements, which were then converted to a 
+        string in the conversion to *csv* format, the node returns the data to its original state in list format.
+        """,
+        port_index=1,
+        include_row_key=False,
+        include_none_column=False)
+
+    matching_column = knext.ColumnParameter(
+        "Column to join on",
+        """ 
+        This value will be considered as an index level to join on. Column index must match in both tables.
+        """,
+        port_index=0,
+        include_row_key=False,
+        include_none_column=False)
+
 
     @staticmethod
     def validate(values):
         if values['left_feature_column'] != values['right_feature_column']:
             raise knext.InvalidParametersError(
-                "Left and right table column features must match. Please reconfigure the node.")
+                "Left and right table column names must match. Please reconfigure the node.")
 
 
 @knext.node(name="Matching Item List",
             node_type=knext.NodeType.MANIPULATOR,
             icon_path="icons/matching_icon.png",
-            category=category)  # The node’s location in the Platform’s Node Repository
-@knext.input_table(name="Left Table Input", description="Read left table data")
-@knext.input_table(name="Right Table Input", description="Read right table data")
-@knext.output_table(name="Matching Output", description="The matching output as a float value")
+            category=category)
+
+@knext.input_table(
+    "Left Table Column Input",
+    """
+    Input column containing a **list of strings** or a **N/A** value in each row.
+    Example format of the expected input:
+    
+        ```
+        [item1, item2, item3, ...]
+        ```
+        
+    **Note**: Left and right table column names must match. 
+    """, )
+
+@knext.input_table(
+    "Right Table Column Input",
+    """
+    Input column containing a **list of strings** or a **N/A** value in each row.
+    Example format of the expected input:
+    
+        ```
+        [item1, item2, item3, ...]
+        ```
+        
+    **Note**: Left and right table column names must match. 
+    """, )
+
+@knext.output_table(
+    "Matching Output",
+    """
+    The matching output as a **float value** with a value in the range [0,1]
+    Example format of the expected output:
+    
+        ```
+        0 or 0.23 or 0.76 or ... or 1
+        ```
+        
+    """, )
+
+
 class MatchingItemListFunction(knext.PythonNode):
     """
-    This node matches all items of the first input table with all items of the second input table and return a float value.
-    For every element in the list of attributes, the node verifies if the list of items outlined in table 1 align with the items listed in table 2.
+
+    This node matches all items of the left input table with all items of the right input table and returns a float value.
+    For every element in the list of attributes, the node verifies if the list of items outlined in the left table align with the items listed in the right table.
     If there is a match, the resulting float value falls between the range of 0 and 1. A value of 1 indicates a perfect match, whereas a value of 0 indicates no match at all.
     """
 
@@ -70,18 +128,12 @@ class MatchingItemListFunction(knext.PythonNode):
     def configure(self, config_context: knext.ConfigurationContext, left_table_schema: knext.Schema,
                   right_table_schema: knext.Schema) -> knext.Schema:
         config_context.set_warning(
-            "Left and right table column features must match. The column name to join on must be the same in both table.")
+            "Left and right table column features must match. The column name to join on must be the same in both tables.")
 
         return None
 
     def execute(self, exec_context: knext.ExecutionContext, left_table: knext.Table,
                 right_table: knext.Table) -> knext.Table:
-        """
-        Parameters:
-
-        Returns:
-
-        """
 
         left_table = left_table.to_pandas()
         right_table = right_table.to_pandas()
@@ -100,7 +152,7 @@ class MatchingItemListFunction(knext.PythonNode):
         left_right_table = left_table.merge(right_table, left_on=matching_column, right_on=matching_column)
         left_right_table[row_left] = left_right_table[row_left].apply(lambda d: d if isinstance(d, list) else [])
         left_right_table[row_right] = left_right_table[row_right].apply(lambda d: d if isinstance(d, list) else [])
-        left_right_table[row_left] = [len(set(a).intersection(b)) / len(b) if len(b) != 0 else 1 for a, b in
+        left_right_table[row_left] = [len(set(a).intersection(b)) / len(b) if len(b) != 0 else 0 for a, b in
                                       zip(left_right_table[row_left], left_right_table[row_right])]
 
         left_table[left_column] = left_right_table[row_left].values
@@ -118,8 +170,12 @@ class MatchingItemListFunction(knext.PythonNode):
 ####################
 ####################
 
-@knext.parameter_group(label="Parameter Settings")
+@knext.parameter_group(label="Node Parameter Settings")
 class MyParametersNumber:
+
+    """
+    Settings to configure how the node should work.
+    """
 
     # Filter numeric columns visible in the column_param
     @staticmethod
@@ -127,42 +183,92 @@ class MyParametersNumber:
         ktype = column.ktype == knext.int32() or column.ktype == knext.int64() or column.ktype == knext.double()
         return ktype
 
-    left_number_column = knext.ColumnParameter(label="Left Table Column feature",
-                                               description="Column of the left table to be selected.",
-                                               port_index=0,
-                                               column_filter=is_numeric,
-                                               include_row_key=False,
-                                               include_none_column=False)
+    left_number_column = knext.ColumnParameter(
+        "Left Table Column feature",
+        """
+        Column of the left table to select. The input must contain a **number (int or float)** in each row or a **N/A** value. 
+        """,
+        port_index=0,
+        column_filter=is_numeric,
+        include_row_key=False,
+        include_none_column=False)
 
-    right_range_column = knext.ColumnParameter(label="Right Table Column feature",
-                                               description="Column of the right table to be selected.",
-                                               port_index=1,
-                                               include_row_key=False,
-                                               include_none_column=False)
+    right_range_column = knext.ColumnParameter(
+        "Right Table Column feature",
+        """
+        Column of the right table to select. The input must contain a **list of two numbers** in each row or a **N/A** value. 
 
-    matching_range_column = knext.ColumnParameter(label="Column to join on",
-                                                  description="Column or index level names to join on. The column name to join on must be the same in both table.",
-                                                  port_index=0,
-                                                  include_row_key=False,
-                                                  include_none_column=False)
+        If in the original format, e.g. *pickle*, there was a list of items, which were then converted to a 
+        string in the conversion to *csv* format, the node returns the data to its original state in list format.
+        """,
+        port_index=1,
+        include_row_key=False,
+        include_none_column=False)
+
+    matching_range_column = knext.ColumnParameter(
+        "Column to join on",
+        """ 
+        This value will be considered as an index level to join on. Column index must match in both tables.
+        """,
+        port_index=0,
+        include_row_key=False,
+        include_none_column=False)
 
     @staticmethod
     def validate(values):
         if values['left_number_column'] != values['right_range_column']:
             raise knext.InvalidParametersError(
-                "Left and right table column features must match. Please reconfigure the node.")
+                "Left and right table column names must match. Please reconfigure the node.")
 
 
 @knext.node(name="Matching Range",
             node_type=knext.NodeType.MANIPULATOR,
             icon_path="icons/matching_icon.png",
-            category=category)  # The node’s location in the Platform’s Node Repository
-@knext.input_table(name="Left Table Input", description="Read left table data")
-@knext.input_table(name="Right Table Input", description="Read right table data")
-@knext.output_table(name="Matching Output", description="The matching output as a float value")
+            category=category)
+
+@knext.input_table(
+    "Left Table Column Input",
+    """
+    Input column containing a **number** (int or float) or a **N/A** value in each row.
+    Example format of the expected input:
+    
+        ```
+        24 or 98.3
+        ```
+        
+    **Note**: Left and right table column names must match. 
+    """, )
+
+@knext.input_table(
+    "Right Table Column Input",
+    """
+    Input column containing a **list of two numbers** or a **N/A** value in each row.
+    Example format of the expected input:
+    
+        ```
+        [14, 36]
+        ```
+        
+    **Note**: Left and right table column names must match. 
+    """, )
+
+@knext.output_table(
+    "Matching Output",
+    """
+    The matching output as 0 or 1
+    Example format of the expected output:
+    
+        ```
+        0 or 1
+        ```
+        
+    """, )
+
 class MatchingRangeFunction(knext.PythonNode):
     """
-    DESCRIPTION TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO TODO
+
+    This node determines whether the left input number falls inside the right input range and returns a *int* value.
+    A value of 1 indicates a perfect match, whereas a value of 0 indicates no match at all.
     """
 
     range_parameters = MyParametersNumber()
@@ -170,24 +276,12 @@ class MatchingRangeFunction(knext.PythonNode):
     def configure(self, config_context: knext.ConfigurationContext, left_table_schema: knext.Schema,
                   right_table_schema: knext.Schema) -> knext.Schema:
         config_context.set_warning(
-            "Left and right table column features must match. The column name to join on must be the same in both table.")
+            "Left and right table column names must match. The column name to join on must be the same in both tables.")
 
         return None
 
     def execute(self, exec_context: knext.ExecutionContext, left_table: knext.Table,
                 right_table: knext.Table) -> knext.Table:
-
-        """
-         TODO TODO TODO TODO TODO TODO TODO TODO TODO
-        Parameters:
-            left_table:
-            right_table:
-            exec_context:
-
-        Returns:
-            Int value:
-
-        """
 
         left_table = left_table.to_pandas()
         right_table = right_table.to_pandas()
@@ -206,7 +300,7 @@ class MatchingRangeFunction(knext.PythonNode):
         row_right = right_column + '_y'
         left_right_table = left_table.merge(right_table, left_on=matching_column, right_on=matching_column)
         left_right_table[row_right] = left_right_table[row_right].apply(lambda d: d if isinstance(d, list) else [])
-        left_right_table[row_left] = [1 if b[0] <= a <= b[1] else 0 for a, b in
+        left_right_table[row_left] = [1 if len(b) == 2 and b[0] <= a <= b[1] else 0 for a, b in
                                       zip(left_right_table[row_left], left_right_table[row_right])]
 
         left_table[left_column] = left_right_table[row_left].astype('int32').values
