@@ -1,10 +1,9 @@
 """
-Matching Item List | Version: 0.1.0 | Author: Daniela Rotelli | Vendor: Università di Pisa | FINDHR Project
+Matching Item List | Version: 0.1.0 | Author: Daniela Rotelli | Vendor: Università di Pisa (Italy) | FINDHR Project
 """
 
 import knime.extension as knext
 import ast
-
 
 # The node’s location in the Platform’s Node Repository
 category = knext.category(
@@ -127,6 +126,7 @@ class MatchingItemListFunction(knext.PythonNode):
 
     def configure(self, config_context: knext.ConfigurationContext, left_table_schema: knext.Schema,
                   right_table_schema: knext.Schema) -> knext.Schema:
+
         config_context.set_warning(
             "Left and right table column features must match. The column name to join on must be the same in both tables.")
 
@@ -179,7 +179,7 @@ class MyParametersNumber:
 
     # Filter numeric columns visible in the column_param
     @staticmethod
-    def is_numeric(column):
+    def is_numerical(column):
         ktype = column.ktype == knext.int32() or column.ktype == knext.int64() or column.ktype == knext.double()
         return ktype
 
@@ -189,7 +189,7 @@ class MyParametersNumber:
         Column of the left table to select. The input must contain a **number (int or float)** in each row or a **N/A** value. 
         """,
         port_index=0,
-        column_filter=is_numeric,
+        column_filter=is_numerical,
         include_row_key=False,
         include_none_column=False)
 

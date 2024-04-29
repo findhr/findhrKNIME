@@ -12,4 +12,4 @@ Findhr_Category = knext.category(
 
 # Import the python extension node files
 import nodes.matching
-import nodes.ranking
+import nodes.csv2ranklib
