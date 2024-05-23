@@ -1,11 +1,10 @@
 """
-CSV to RankLib Format | Version: 0.1.0 | Author: Daniela Rotelli | Vendor: Università di Pisa (Italy) | FINDHR Project
+CSV to RankLib File Format | Version: 0.1.0 | Author: Daniela Rotelli | Vendor: Università di Pisa (Italy) | FINDHR Project
 """
 
 import knime.extension as knext
 import pandas as pd
 import numpy as np
-import tempfile
 
 # The node’s location in the Platform’s Node Repository
 category = knext.category(
@@ -105,7 +104,7 @@ class MyParametersList:
 
 @knext.node(name="CSV to RankLib File Format",
             node_type=knext.NodeType.MANIPULATOR,
-            icon_path="icons/libsvm_icon.png",
+            icon_path="icons/ranklib_icon.png",
             category=category)
 @knext.input_table(
     "Input Table",
@@ -172,7 +171,6 @@ class CSVtoRankLibFileFormat(knext.PythonNode):
             # drop the target and the query id to get the features
             features = input_table.drop(columns=[self.parameters.target_column, self.parameters.qid_column])
 
-
         # construct the matrix of the features
         features = np.array(features)
 
@@ -181,7 +179,8 @@ class CSVtoRankLibFileFormat(knext.PythonNode):
         for i in range(features.shape[0]):
             line = [f"{idx + 1}:{float(value)}" for idx, value in enumerate(features[i])]
             line = " ".join(line)
-            line = f"{discrete_target.iloc[i]}  qid: {input_table[self.parameters.qid_column].iloc[i]} kid: {input_table[self.parameters.docid_column].iloc[i]} {line}\n"
+            line = (f"{discrete_target.iloc[i]} qid:{input_table[self.parameters.qid_column].iloc[i]} "
+                    f"kid:{input_table[self.parameters.docid_column].iloc[i]} {line}")
             ranklib_format_data.append(line)
         ranklib_format_df = pd.DataFrame(ranklib_format_data, columns=['RankLib File Format'])
 

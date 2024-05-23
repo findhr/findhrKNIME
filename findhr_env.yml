@@ -6,3 +6,6 @@ dependencies:
   - python=3.11
   - knime-extension>=5.2
   - knime-python-base>=5.2
+  - markdown=3.6
+  - pandas>=2.0.3
+  - scipy=1.12.0
