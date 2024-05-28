@@ -154,34 +154,43 @@ class CSVtoLIBSVMFileFormat(knext.PythonNode):
 
         input_table = input_table.to_pandas()
 
-        if self.parameters.bins_number != 0:
-            input_table[self.parameters.target_column] = pd.cut(input_table[self.parameters.target_column],
-                                                                bins=self.parameters.bins_number,
-                                                                labels=False,
-                                                                include_lowest=True)
+        bins = self.parameters.bins_number
+        target = self.parameters.target_column
+        docid = self.parameters.docid_column
+        qid = self.parameters.qid_column
+
+        if bins != 0:
+            input_table[target] = pd.cut(input_table[target], bins, labels=False, include_lowest=True)
 
         # get the discrete targets according to the potential specified bins
-        discrete_target = input_table[self.parameters.target_column]
+        discrete_target = input_table[target]
 
-        if self.parameters.docid_column in input_table.columns:
+        if docid in input_table.columns:
             # drop the target, the query id, and the id columns to get the features
-            features = input_table.drop(columns=[self.parameters.target_column, self.parameters.qid_column,
-                                                 self.parameters.docid_column])
+            features = input_table.drop(columns=[target, qid, docid])
         else:
             # drop the target and the query id to get the features
-            features = input_table.drop(columns=[self.parameters.target_column, self.parameters.qid_column])
+            features = input_table.drop(columns=[target, qid])
 
         # construct the matrix of the features
         features = np.array(features)
 
         # convert the data into LIBSVM File Format
         libsvm = []
-        for i in range(features.shape[0]):
-            line = [f"{idx + 1}:{float(value)}" for idx, value in enumerate(features[i])]
-            line = " ".join(line)
-            line = (f"{discrete_target.iloc[i]} qid:{input_table[self.parameters.qid_column].iloc[i]} "
-                    f"#kid:{input_table[self.parameters.docid_column].iloc[i]} {line}")
-            libsvm.append(line)
+
+        if docid in input_table.columns:
+            for i in range(features.shape[0]):
+                line = [f"{idx + 1}:{float(value)}" for idx, value in enumerate(features[i])]
+                line = " ".join(line)
+                line = (f"{discrete_target.iloc[i]} qid:{input_table[qid].iloc[i]} "
+                        f"{line} #kid:{input_table[docid].iloc[i]}")
+                libsvm.append(line)
+        else:
+            for i in range(features.shape[0]):
+                line = [f"{idx + 1}:{float(value)}" for idx, value in enumerate(features[i])]
+                line = " ".join(line)
+                line = f"{discrete_target.iloc[i]} qid:{input_table[qid].iloc[i]} {line}"
+                libsvm.append(line)
 
         libsvm_format_df = pd.DataFrame(libsvm, columns=['LIBSVM File Format'])
 
