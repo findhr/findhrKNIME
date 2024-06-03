@@ -12,6 +12,6 @@ Findhr_Category = knext.category(
 
 # Import the python extension node files
 import nodes.matching
-# import nodes.csv2ranklib
 import nodes.csv2libsvm
 import nodes.lambdamart
+import nodes.fairness

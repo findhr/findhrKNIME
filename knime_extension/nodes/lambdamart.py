@@ -17,7 +17,7 @@ category = knext.category(
     name="Ranking Extension",
     description="",
     icon="icons/ranking_icon.png",
-    after="matching"
+    after="fairness"
 )
 
 
@@ -54,7 +54,6 @@ class MyParametersList:
             """,
         min_value=0,
     ).rule(knext.OneOf(check_seed, [False]), knext.Effect.DISABLE)
-
 
     boosting_type = knext.StringParameter(
         label="Boosting Type Selection",
@@ -312,7 +311,6 @@ class LambdaMARTPredictor(knext.PythonNode):
             qids.append(int(str(item).split("qid:")[1].split(" ")[0]))
         qids = list(set(qids))
 
-
         ndcg_table = []
         predict_table = pd.DataFrame()
 
@@ -333,10 +331,11 @@ class LambdaMARTPredictor(knext.PythonNode):
             )
 
             # return the predicted value for each sample
-            qid_subset_lambdas = ranker.predict(qid_subset_x, pred_contrib=True)
+            qid_subset_lambdas = ranker.predict(qid_subset_x)
 
-            lambdas = np.asarray([qid_subset_lambdas])
-            target = np.asarray([qid_subset_y])
+            # convert in array
+            target = np.asarray([qid_subset_y], dtype=float)
+            lambdas = np.asarray([qid_subset_lambdas], dtype=float)
 
             # evaluate the results
             ndcg = ndcg_score(y_true=target, y_score=lambdas, k=k)

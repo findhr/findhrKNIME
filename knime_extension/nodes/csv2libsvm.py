@@ -42,21 +42,23 @@ class MyParametersList:
         return ktype
 
     target_column = knext.ColumnParameter(
-        "Target",
-        """
-        Target column (or relevance score) of the table. Since LIBSVM algorithm necessitates a discrete score (positive integers) if the target is not discrete, the values can be discretised
-        according to the specified number of bins.
+        label="Target",
+        description="""
+        Target column (or relevance score) of the table. Since ranking algorithms necessitate a discrete score 
+        (positive integers), if the target is not discrete, the values can be discretised according to the specified 
+        number of bins.
 
-         **Note**: The features values have to be numerical.
+         **Note**: The feature values have to be numerical.
         """,
         port_index=0,
         column_filter=is_numerical,
         include_row_key=False,
-        include_none_column=False)
+        include_none_column=False
+    )
 
     qid_column = knext.ColumnParameter(
-        "Query Id",
-        """ 
+        label="Query Id",
+        description=""" 
         Query Id Column. 
         Unlike search engine data, Query IDs and Document IDs are not always needed for specific use cases. 
         However, we can treat the first column as queries and the second one as documents. 
@@ -71,8 +73,8 @@ class MyParametersList:
         include_none_column=False)
 
     docid_column = knext.ColumnParameter(
-        "Document Id",
-        """ 
+        label="Document Id",
+        description=""" 
         Document Id Column. 
         Unlike search engine data, Query IDs and Document IDs are not always needed for specific use cases. 
         However, we can treat the first column as queries and the second one as documents. 
@@ -86,18 +88,28 @@ class MyParametersList:
         include_row_key=False,
         include_none_column=True)
 
+    check_bins = knext.BoolParameter(
+        label="Tick to use the bins to return the labels",
+        description="""
+            TODOTODOTODOTODOTODOTODOTODOTODO 
+            **Note**: Assuming the target values are already discrete, the node won't discretise the target if this value is 0.
+            """,
+        default_value=False
+    )
     bins_number = knext.IntParameter(
-        "Number of bins of the target values",
-        """ 
-        Since LIBSVM algorithm necessitates a discrete score (positive integers), this option allows to discretise the score according to the number of specified bins. 
-        
-        **Note**: Assuming the target values are already discrete, the node won't discretise the target if this value is 0.
+        label="Enter the number of bins of the target values",
+        description=""" 
+        TODOTODOTODOTODOTODOTODOTODOTODO 
+
         """,
-        default_value=0)
+        default_value=1,
+        min_value=1
+    ).rule(knext.OneOf(check_bins, [False]), knext.Effect.DISABLE)
+
 
     @staticmethod
     def validate(values):
-        if not values['target_column'] and not values['qid_column']:
+        if values['target_column'] is None and values['qid_column'] is None:
             raise knext.InvalidParametersError(
                 "The target and the query id columns must be selected. Please reconfigure the node.")
 
@@ -159,7 +171,7 @@ class CSVtoLIBSVMFileFormat(knext.PythonNode):
         docid = self.parameters.docid_column
         qid = self.parameters.qid_column
 
-        if bins != 0:
+        if bins > 1:
             input_table[target] = pd.cut(input_table[target], bins, labels=False, include_lowest=True)
 
         # get the discrete targets according to the potential specified bins
