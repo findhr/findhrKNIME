@@ -107,7 +107,7 @@ BINARY_PORT_ID = '24'
     LightGBM doesn't require RankLib File format to work, ma qui lo usiamo.
     
     qui va detto che devono essere ordinati per qid
-    """, )
+    """,)
 @knext.output_binary(
     name="Data Model Output",
     description=
