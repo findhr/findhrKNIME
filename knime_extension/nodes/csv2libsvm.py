@@ -63,9 +63,9 @@ class MyParametersList:
         Unlike search engine data, Query IDs and Document IDs are not always needed for specific use cases. 
         However, we can treat the first column as queries and the second one as documents. 
         One search query can be associated with multiple documents. The idea is that data in the first column can interact with many data points in the second column. 
-        
+
         **Note**: The feature values have to be integers. This column can't be None. 
-        
+
         """,
         port_index=0,
         column_filter=is_int,
@@ -80,7 +80,7 @@ class MyParametersList:
         However, we can treat the first column as queries and the second one as documents. 
         One search query can be associated with multiple documents. The idea is that data in the first column can interact with many data points in the second column. 
         Should there be no documents IDs in the dataset, do not select this column.
-        
+
         **Note**: The feature values have to be integers. This column can be optional. 
         """,
         port_index=0,
@@ -106,7 +106,6 @@ class MyParametersList:
         min_value=1
     ).rule(knext.OneOf(check_bins, [False]), knext.Effect.DISABLE)
 
-
     @staticmethod
     def validate(values):
         if values['target_column'] is None and values['qid_column'] is None:
@@ -128,7 +127,7 @@ class MyParametersList:
         [Target, Query ID, Document ID (optional), feature1, feature2, feature3...]
         ```
     **Important**: Values of features are supposed to be in **numerical form** (int or float).
-    
+
     **Note**: The LIBSVM algorithms for which this format is used take a discretised score as input. Thus, by setting the bins number, the node allows to convert the target into discrete values.
     """, )
 @knext.output_table(
@@ -148,7 +147,7 @@ class MyParametersList:
         ```
 
     **Note**: For additional information on this format, please visit: [LIBSVM File Format](https://www.csie.ntu.edu.tw/~cjlin/libsvm/).
-    
+
     """, )
 class CSVtoLIBSVMFileFormat(knext.PythonNode):
     """

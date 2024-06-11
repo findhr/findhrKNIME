@@ -170,10 +170,10 @@ class MatchingItemListFunction(knext.PythonNode):
         left_right_table[row_left] = left_right_table[row_left].apply(lambda d: d if isinstance(d, list) else [])
         left_right_table[row_right] = left_right_table[row_right].apply(lambda d: d if isinstance(d, list) else [])
         left_right_table[row_left] = [len(set(a).intersection(b)) / len(b) if not isinstance(b, float)
-                                                                              and len(b) != 0 else 0 for a, b in
+                                      and len(b) != 0 else 0 for a, b in
                                       zip(left_right_table[row_left], left_right_table[row_right])]
 
-        left_table[left_column] = left_right_table[row_left].values
+        left_table[left_column] = left_right_table[row_left].astype('float').values
 
         return knext.Table.from_pandas(left_table)
 
@@ -330,7 +330,7 @@ class MatchingRangeFunction(knext.PythonNode):
 
         left_table[left_column] = left_table[left_column].apply(
             lambda x: ast.literal_eval(x) if not isinstance(x, float) and
-                                             not isinstance(x, int) and not isinstance(x, str) else x)
+            not isinstance(x, int) and not isinstance(x, str) else x)
         right_table[right_column] = right_table[right_column].apply(
             lambda x: ast.literal_eval(x) if not isinstance(x, float) and not isinstance(x, list) else x)
 

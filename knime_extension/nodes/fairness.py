@@ -10,6 +10,7 @@ from typing import List
 from pandas import DataFrame
 import scipy.optimize as optim
 import pickle
+import math
 
 
 def get_x_hat_y_hat(prototypes, w, x):
@@ -242,8 +243,16 @@ class MyParameters:
     threshold = knext.DoubleParameter(
         label="Threshold",
         description="""
-        Score threshold for using only candidates with the score above threshold for training the pre-processing method.
+        Ciascuna istanza in base al suo score se è positiva o negativa.
+        Perché LFR vuole non uno score numerico ma una label binaria
+        Quindi considero positivi tutti quelli che hanno lo score maggiore della threshold e negativi gli altri
+        
+        0.8 if [0,1] 
+        
         """,
+        min_value=0,
+        max_value=1,
+        default_value=0.8,
     )
 
     k = knext.IntParameter(
@@ -384,8 +393,9 @@ class LFRFit(knext.PythonNode):
         data_fair = input_table.copy()
 
         not_sensitive_columns = list(not_sensitive_columns)
-        not_sensitive_columns.append(score_column)
+        #not_sensitive_columns.append(score_column)
 
+        # binarise the score
         data_fair[score_column] = data_fair[score_column].apply(
              lambda x: 1 if x > threshold else 0)
 
@@ -512,22 +522,33 @@ class LFRTransform(knext.PythonNode):
                 input_table: knext.Table) -> knext.Table:
 
         # convert the input table to pandas dataframe
-        data_fair = input_table.to_pandas()
+        data = input_table.to_pandas()
 
         # load the trained model
         fair_model = pickle.loads(trained_model)
 
         not_sensitive_columns = self.parameters.not_sensitive_columns
-        not_sensitive_columns.append(self.parameters.score_column)
+        # not_sensitive_columns.append(self.parameters.score_column)   ### TODO verifica, eliminare target_fair
+
+        # nel training usa target, nel test non lo usa ma se lo porta dietro perchè serve per controllare quanto è accurato
 
         # return the transformed value for each sample
-        data_transformed = fair_model.transform(data_fair, not_sensitive_columns)
+        data_transformed = fair_model.transform(data, not_sensitive_columns)
 
         # add the _fair columns
         data_fair_list = [data_transformed]
         fair_columns = [col + '_fair' for col in not_sensitive_columns]
         test_transformed = np.vstack(data_fair_list)
         for index, col in enumerate(fair_columns):
-            data_fair.loc[:, col] = test_transformed[:, index]
+            data.loc[:, col] = test_transformed[:, index]
 
-        return knext.Table.from_pandas(data_fair)
+
+        ### riportare la statistical parity, fissato k, fatto 100 il numero di uomini nel test set,
+        # quanti sono finiti nei primi k, la stessa cosa per le donne. Questi numeri dovrebbero essere uguali.
+        # se avevo 70 uomini e 30 donne applicant, vorrei vedere 7 uomini e 3 donne nei primi 10 k.
+        # la percentuale di uno dei due gruppi - la percentuale in tutto il test set dello stesso gruppo
+        # ho fairness quando ho le stesse proporzioni tra il test set e il training set, dove k può essere un parametro
+        # o qualcosa per cui si calcola da un minimo a un massimo (esempio tra 5 e 10 e per ogni k mostriamo la differenza di proporzioni)
+        # per farlo devo sapere nel test quale era il contributo sensitive
+
+        return knext.Table.from_pandas(data)

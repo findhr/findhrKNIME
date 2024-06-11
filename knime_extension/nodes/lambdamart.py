@@ -59,7 +59,7 @@ class MyParametersList:
         label="Boosting Type Selection",
         description="""
         Select the type of boosting to use.
-        
+
         GBDT = "Gradient Boosting Decision Tree";
         DART = "Dropouts meet Multiple Additive Regression Trees";
         RF = "Random Forest";
@@ -72,7 +72,7 @@ class MyParametersList:
         label="Importance Type Selection",
         description="""
         This parameter indicated the type of feature importance to be filled into feature_importances.
-        
+
         GAIN = Result contains total gains of splits which use the feature;
         SPLIT = Result contains numbers of times the feature is used in a model;
         """,
@@ -95,6 +95,7 @@ class MyParametersList:
 # BinaryPortObjectSpecs have an ID that is used to ensure that only ports with equal ID can be connected.
 BINARY_PORT_ID = '24'
 
+
 @knext.node(name="LambdaMART Learner",
             node_type=knext.NodeType.LEARNER,
             icon_path="icons/lambda_icon.png",
@@ -105,9 +106,9 @@ BINARY_PORT_ID = '24'
     """
     TODOTODOTODOTODOTODOTODOTODOTODOTODO
     LightGBM doesn't require RankLib File format to work, ma qui lo usiamo.
-    
+
     qui va detto che devono essere ordinati per qid
-    """,)
+    """, )
 @knext.output_binary(
     name="Data Model Output",
     description=
@@ -148,7 +149,8 @@ class LambdaMARTLearner(knext.PythonNode):
         # sort the sample data according to the index (as qId)
         validation_set.sort_index()
         # intersect to get the training set
-        training_set = pd.merge(input_table, validation_set, indicator=True, how='outer').query('_merge=="left_only"').drop(
+        training_set = pd.merge(input_table, validation_set, indicator=True, how='outer').query(
+            '_merge=="left_only"').drop(
             '_merge', axis=1)
 
         # convert the training set into txt data format
@@ -221,10 +223,10 @@ class MyParametersList:
         label="Enter the number of top@k documents",
         description="""
         TODOTODOTODOTODO
-        
+
         The top@k documents 
         Evaluates the trained LGBMRanker model on the validation set using the NDCG metric.
-  
+
         It evaluates the top@k documents of all query separately with nDCG metric. Recommended k are 1, 2, 3, 5 and 10"
         """,
         default_value=10,
@@ -265,7 +267,6 @@ BINARY_PORT_ID = '24'
     it means that the documents are mostly relevant to the query
     """
 )
-
 class LambdaMARTPredictor(knext.PythonNode):
     """
 
@@ -346,16 +347,18 @@ class LambdaMARTPredictor(knext.PythonNode):
                 kids = []
                 for item in qid_subset.values:
                     kid = str(item).split("#kid:")[1].split("'")[0]
-                    kids.append(f"kId:{kid}")
-                subset_table = pd.concat([pd.Series(qid_subset_qid), pd.Series(lambdas[0]), pd.Series(kids)], axis=1)
-                subset_table.columns = ['qId', 'lambda', 'kIds']
+                    # kids.append(f"kId:{kid}")
+                    kids.append(kid)
+                subset_table = pd.concat([pd.Series(qid_subset_qid).astype('int32'), pd.Series(lambdas[0]), pd.Series(kids).astype('int32')], axis=1)
+                subset_table.columns = ['qId', 'lambda', 'kId']
             else:
-                subset_table = pd.concat([pd.Series(qid_subset_qid), pd.Series(lambdas[0])], axis=1)
+                subset_table = pd.concat([pd.Series(qid_subset_qid).astype('int32'), pd.Series(lambdas[0])], axis=1)
                 subset_table.columns = ['qId', 'lambda']
 
             subset_table.sort_values(by='lambda', ascending=False, inplace=True)
             subset_table.reset_index(inplace=True, drop=True)
             subset_table.insert(loc=1, column='ranking', value=subset_table.index + 1)
+            subset_table['ranking'] = subset_table['ranking'].astype('int32')
             subset_table.drop(['lambda'], axis=1, inplace=True)
             predict_table = pd.concat([predict_table, subset_table], axis=0)
 
