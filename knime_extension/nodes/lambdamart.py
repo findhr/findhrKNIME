@@ -260,7 +260,13 @@ BINARY_PORT_ID = '24'
     description="All documents individual score per query"
 )
 @knext.output_table(
-    name="Data Model output",
+    name="Data output",
+    description="""
+        TODOTODOTODOTODOTODOTODOTODOTODOTODO
+    """
+)
+@knext.output_table(
+    name="NDCG score",
     description="""
     NDCG Value considering top@k documents per query separately. Closer to 0 means the top@k documents 
     considered are mostly irrelevant with respect to the query, on the other hand if NDCG is closer to 1
@@ -312,8 +318,9 @@ class LambdaMARTPredictor(knext.PythonNode):
             qids.append(int(str(item).split("qid:")[1].split(" ")[0]))
         qids = list(set(qids))
 
-        ndcg_table = []
         predict_table = pd.DataFrame()
+        values_table = pd.DataFrame()
+        ndcg_table = []
 
         for qid in qids:
             # select only items with the given qid
@@ -361,8 +368,12 @@ class LambdaMARTPredictor(knext.PythonNode):
             subset_table['ranking'] = subset_table['ranking'].astype('int32')
             subset_table.drop(['lambda'], axis=1, inplace=True)
             predict_table = pd.concat([predict_table, subset_table], axis=0)
+            qid_subset.reset_index(drop=True, inplace=True)
+            all_table = pd.concat([qid_subset, pd.Series(subset_table['ranking']).to_frame()], axis=1)
+            values_table = pd.concat([values_table, all_table])
 
         predict_table.reset_index(drop=True, inplace=True)
+        values_table.reset_index(drop=True, inplace=True)
         ndcg_table = pd.DataFrame(ndcg_table, columns=['qId', 'ndcg'])
 
-        return knext.Table.from_pandas(predict_table), knext.Table.from_pandas(ndcg_table)
+        return knext.Table.from_pandas(predict_table), knext.Table.from_pandas(values_table), knext.Table.from_pandas(ndcg_table)
