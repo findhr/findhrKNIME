@@ -38,7 +38,7 @@ class MyParametersList:
     check_docid = knext.BoolParameter(
         label="Tick if the docid is in the table",
         description="""
-            TODOTODOTODOTODOTODOTODOTODOTODO 
+            Select this case to consider the docid during the conversion.
             """,
         default_value=False
     )
@@ -106,6 +106,7 @@ class LIBSVMtoCSVileFormat(knext.PythonNode):
 
         check_docid = self.parameters.check_docid
         data = []
+        docid = ""
 
         for line in input_table.iloc[:, 0]:
             if check_docid:
@@ -118,7 +119,8 @@ class LIBSVMtoCSVileFormat(knext.PythonNode):
 
             else:
                 # Parse the LIBSVM format line
-                match = re.match(r"(\d+)\s+qid:(\d+)\s+(.*?)(?:\s)?$", line)
+                # match = re.match(r"(\d+)\s+qid:(\d+)\s+(.*?)(?:\s)?$", line)
+                match = re.match(r"(\d+)\s+qid:(\d+)\s+(.*?)?$", line)
                 if not match:
                     raise ValueError(f"Line in unexpected format: {line}")
 
@@ -138,7 +140,8 @@ class LIBSVMtoCSVileFormat(knext.PythonNode):
             row[1] = qid
             for idx, value in feature_dict.items():
                 row[idx + 1] = value
-            if check_docid: row.insert(2, docid)
+            if check_docid:
+                row.insert(2, docid)
 
             data.append(row)
 

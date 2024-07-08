@@ -30,8 +30,7 @@ class MyParametersList:
 
     left_feature_column = knext.ColumnParameter(
         label="Left Table Column feature",
-        description=
-        """
+        description="""
         Column of the left table to select. The input must contain a **list of strings** in each row or a **N/A** value. 
 
         If in the original format, e.g. *pickle*, there was a list of elements, which were then converted to a 
@@ -47,8 +46,7 @@ class MyParametersList:
 
     right_feature_column = knext.ColumnParameter(
         label="Right Table Column feature",
-        description=
-        """
+        description="""
         Column of the right table to select. The input must contain a **list of strings** in each row or a **N/A** value. 
 
         If in the original format, e.g. *pickle*, there was a list of elements, which were then converted to a 
@@ -64,8 +62,7 @@ class MyParametersList:
 
     matching_column = knext.ColumnParameter(
         label="Column to join on",
-        description=
-        """ 
+        description=""" 
         This value will be considered as an index level to join on. Column index must match in both tables.
         """,
         port_index=0,
@@ -85,8 +82,7 @@ class MyParametersList:
             category=category)
 @knext.input_table(
     name="Left Table Column Input",
-    description=
-    """
+    description="""
     Input column containing a **list of strings** in each row.
     Example format of the expected input:
 
@@ -103,8 +99,7 @@ class MyParametersList:
     """, )
 @knext.input_table(
     name="Right Table Column Input",
-    description=
-    """
+    description="""
     Input column containing a **list of strings** in each row.
     Example format of the expected input:
 
@@ -121,8 +116,7 @@ class MyParametersList:
     """, )
 @knext.output_table(
     name="Matching Output",
-    description=
-    """
+    description="""
     The matching output as a **float value** with a value in the range [0,1]
     Example format of the expected output:
 
@@ -198,8 +192,7 @@ class MyParametersNumber:
 
     left_number_column = knext.ColumnParameter(
         label="Left Table Column feature",
-        description=
-        """
+        description="""
         Column of the left table to select. The input must contain a **number (int or float)** in each row or a **N/A** value. 
 
         If in the original format, e.g. *pickle*, the numerical elements of the dataset were converted to a 
@@ -216,8 +209,7 @@ class MyParametersNumber:
 
     right_range_column = knext.ColumnParameter(
         label="Right Table Column feature",
-        description=
-        """
+        description="""
         Column of the right table to select. The input must contain a **list of two numbers** in each row or a **N/A** 
         value, e.g., [24, 56].
 
@@ -234,8 +226,7 @@ class MyParametersNumber:
 
     matching_range_column = knext.ColumnParameter(
         label="Column to join on",
-        description=
-        """ 
+        description=""" 
         This value will be considered as an index level to join on. Column index must match in both tables.
         """,
         port_index=0,
@@ -255,8 +246,7 @@ class MyParametersNumber:
             category=category)
 @knext.input_table(
     name="Left Table Column Input",
-    description=
-    """
+    description="""
     Input column containing a **number** (int or float) or a **N/A** value in each row.
     Example format of the expected input:
 
@@ -274,8 +264,7 @@ class MyParametersNumber:
     """, )
 @knext.input_table(
     name="Right Table Column Input",
-    description=
-    """
+    description="""
     Input column containing a **list of two numbers** or a **N/A** value in each row.
     Example format of the expected input:
 
@@ -293,8 +282,7 @@ class MyParametersNumber:
     """, )
 @knext.output_table(
     name="Matching Output",
-    description=
-    """
+    description="""
     The matching output as 0 or 1
     Example format of the expected output:
 

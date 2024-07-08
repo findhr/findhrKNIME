@@ -10,7 +10,6 @@ from typing import List
 from pandas import DataFrame
 import scipy.optimize as optim
 import pickle
-import math
 
 
 def get_x_hat_y_hat(prototypes, w, x):
@@ -105,13 +104,13 @@ class LearningFairRepresentation:
         group_2 = df.query(f"{sensitive_col} == '{groups[1]}'")
 
         # values of dataframes partitioned by unique values of the not sensitive column
-        not_sensitive_group_1 = group_1[not_sensitive_cols].values # ndarray multi-dimentional
-        not_sensitive_group_2 = group_2[not_sensitive_cols].values # ndarray multi-dimentional
+        not_sensitive_group_1 = group_1[not_sensitive_cols].values  # ndarray multi-dimensional
+        not_sensitive_group_2 = group_2[not_sensitive_cols].values  # ndarray multi-dimensional
 
-        scores_group_1 = group_1[score_col].values # ndarray 1-dim
-        scores_group_2 = group_2[score_col].values # ndarray 1-dim
+        scores_group_1 = group_1[score_col].values  # ndarray 1-dim
+        scores_group_2 = group_2[score_col].values  # ndarray 1-dim
 
-        # Initialize the LFR_module optim objective parameters
+        # Initialise the LFR_module optim objective parameters
         # parameters_initialisation is divided into 2 parts: from 0 to cluster and from cluster to end; 0 to cluster
         # will actually be used as an array, the rest is initialised as a vector and will be transformed into an array
         # where we have for columns the clusters and for rows the number of not sensitive columns
@@ -230,7 +229,8 @@ class MyParameters:
     #     port_index=0,
     #     column_filter=is_int,
     #     include_row_key=False,
-    #     include_none_column=False)
+    #     include_none_column=False
+    #     )
 
     not_sensitive_columns = knext.MultiColumnParameter(
         label=" Not sensitive column names of the dataset",
@@ -243,11 +243,10 @@ class MyParameters:
     threshold = knext.DoubleParameter(
         label="Threshold",
         description="""
-        Ciascuna istanza in base al suo score se è positiva o negativa.
-        Perché LFR vuole non uno score numerico ma una label binaria
-        Quindi considero positivi tutti quelli che hanno lo score maggiore della threshold e negativi gli altri
-        
-        0.8 if [0,1] 
+        Because LFR wants a binary label over a numerical score, this threshold establishes whether an occurrence is 
+        positive or negative based on its score. Positive scores are assigned when the criteria is met, while negative 
+        scores when not.
+        Default = 0.8 if [0,1] 
         
         """,
         min_value=0,
@@ -329,16 +328,14 @@ BINARY_PORT_ID = '24'
             category=category)
 @knext.input_table(
     name="Input Table",
-    description=
-    """
-    TODOTODOTODOTODOTODOTODOTODOTODOTODO
+    description="""
+    Training set.
     """,
 )
 @knext.output_binary(
     name="Data Model Output",
-    description=
-    """
-    TODOTODOTODOTODOTODOTODOTODOTODOTODO
+    description="""
+    Trained LFR Model.
     """,
     id=BINARY_PORT_ID)
 
@@ -478,20 +475,20 @@ BINARY_PORT_ID = '24'
 @knext.input_binary(
     name="Trained model input",
     description="""
-    TODOTODOTODOTODOTODOTODOTODOTODOTODO
+    Trained LFR model.
     """,
     id=BINARY_PORT_ID)
 
 @knext.input_table(
     name="Input Table",
     description="""
-    TODOTODOTODOTODOTODOTODOTODOTODOTODO
+    Test set input.
     """,
 )
 @knext.output_table(
     name="Data Model output",
     description="""
-
+    Dataframe containing the fair transformed data representation.
     """
 )
 
@@ -527,10 +524,8 @@ class LFRTransform(knext.PythonNode):
         # load the trained model
         fair_model = pickle.loads(trained_model)
 
+        # get the parameters
         not_sensitive_columns = self.parameters.not_sensitive_columns
-        # not_sensitive_columns.append(self.parameters.score_column)   ### TODO verifica, eliminare target_fair
-
-        # nel training usa target, nel test non lo usa ma se lo porta dietro perchè serve per controllare quanto è accurato
 
         # return the transformed value for each sample
         data_transformed = fair_model.transform(data, not_sensitive_columns)
@@ -541,14 +536,5 @@ class LFRTransform(knext.PythonNode):
         test_transformed = np.vstack(data_fair_list)
         for index, col in enumerate(fair_columns):
             data.loc[:, col] = test_transformed[:, index]
-
-
-        ### riportare la statistical parity, fissato k, fatto 100 il numero di uomini nel test set,
-        # quanti sono finiti nei primi k, la stessa cosa per le donne. Questi numeri dovrebbero essere uguali.
-        # se avevo 70 uomini e 30 donne applicant, vorrei vedere 7 uomini e 3 donne nei primi 10 k.
-        # la percentuale di uno dei due gruppi - la percentuale in tutto il test set dello stesso gruppo
-        # ho fairness quando ho le stesse proporzioni tra il test set e il training set, dove k può essere un parametro
-        # o qualcosa per cui si calcola da un minimo a un massimo (esempio tra 5 e 10 e per ogni k mostriamo la differenza di proporzioni)
-        # per farlo devo sapere nel test quale era il contributo sensitive
 
         return knext.Table.from_pandas(data)

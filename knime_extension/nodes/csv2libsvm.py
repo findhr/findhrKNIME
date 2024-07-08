@@ -41,11 +41,11 @@ class MyParametersList:
         ktype = column.ktype == knext.int32() or column.ktype == knext.int64() or column.ktype == knext.double()
         return ktype
 
-    target_column = knext.ColumnParameter(
-        label="Target",
+    score_column = knext.ColumnParameter(
+        label="Score",
         description="""
-        Target column (or relevance score) of the table. Since ranking algorithms necessitate a discrete score 
-        (positive integers), if the target is not discrete, the values can be discretised according to the specified 
+        Score column (or relevance score) of the table. Since ranking algorithms necessitate a discrete score 
+        (positive integers), if the score is not discrete, the values can be discretised according to the specified 
         number of bins.
 
          **Note**: The feature values have to be numerical.
@@ -91,16 +91,16 @@ class MyParametersList:
     check_bins = knext.BoolParameter(
         label="Tick to use the bins to return the labels",
         description="""
-            TODOTODOTODOTODOTODOTODOTODOTODO 
-            **Note**: Assuming the target values are already discrete, the node won't discretise the target if this value is 0.
+            If the score is not discrete, the values can be discretised according to the specified number of bins.
+            
+            **Note**: Assuming the score values are already discrete, the node won't discretise the score if this value is 1.
             """,
         default_value=False
     )
     bins_number = knext.IntParameter(
-        label="Enter the number of bins of the target values",
+        label="Enter the number of bins of the score values",
         description=""" 
-        TODOTODOTODOTODOTODOTODOTODOTODO 
-
+        The desired number of bins for value discretisation.
         """,
         default_value=1,
         min_value=1
@@ -108,9 +108,9 @@ class MyParametersList:
 
     @staticmethod
     def validate(values):
-        if values['target_column'] is None and values['qid_column'] is None:
+        if values['score_column'] is None and values['qid_column'] is None:
             raise knext.InvalidParametersError(
-                "The target and the query id columns must be selected. Please reconfigure the node.")
+                "The score and the query id columns must be selected. Please reconfigure the node.")
 
 
 @knext.node(name="CSV to LIBSVM File Format",
@@ -120,15 +120,15 @@ class MyParametersList:
 @knext.input_table(
     "Input Table",
     """
-    Input table containing the Target, the Query Id, and all the features that need to be converted in the LIBSVM File Format.
+    Input table containing the Score, the Query Id, and all the features that need to be converted in the LIBSVM File Format.
     Example format of the expected input (the order is not important):
 
         ```
-        [Target, Query ID, Document ID (optional), feature1, feature2, feature3...]
+        [Score, Query ID, Document ID (optional), feature1, feature2, feature3...]
         ```
     **Important**: Values of features are supposed to be in **numerical form** (int or float).
 
-    **Note**: The LIBSVM algorithms for which this format is used take a discretised score as input. Thus, by setting the bins number, the node allows to convert the target into discrete values.
+    **Note**: The LIBSVM algorithms for which this format is used take a discretised score as input. Thus, by setting the bins number, the node allows to convert the score into discrete values.
     """, )
 @knext.output_table(
     "LIBSVM Format Output",
@@ -137,8 +137,8 @@ class MyParametersList:
     Example format of the expected output:
 
         ```
-        <line> .=. <target> qid:<qid> <feature>:<value> <feature>:<value> ... <feature>:<value> # <info>
-        <target> .=. <positive integer>
+        <line> .=. <score> qid:<qid> <feature>:<value> <feature>:<value> ... <feature>:<value> # <info>
+        <score> .=. <positive integer>
         <qid> .=. <positive integer>
         <feature> .=. <positive integer>
         <value> .=. <float>
@@ -166,22 +166,22 @@ class CSVtoLIBSVMFileFormat(knext.PythonNode):
         input_table = input_table.to_pandas()
 
         bins = self.parameters.bins_number
-        target = self.parameters.target_column
+        score = self.parameters.score_column
         docid = self.parameters.docid_column
         qid = self.parameters.qid_column
 
         if bins > 1:
-            input_table[target] = pd.cut(input_table[target], bins, labels=False, include_lowest=True)
+            input_table[score] = pd.cut(input_table[score], bins, labels=False, include_lowest=True)
 
-        # get the discrete targets according to the potential specified bins
-        discrete_target = input_table[target]
+        # get the discrete scores according to the potential specified bins
+        discrete_score = input_table[score]
 
         if docid in input_table.columns:
-            # drop the target, the query id, and the id columns to get the features
-            features = input_table.drop(columns=[target, qid, docid])
+            # drop the score, the query id, and the id columns to get the features
+            features = input_table.drop(columns=[score, qid, docid])
         else:
-            # drop the target and the query id to get the features
-            features = input_table.drop(columns=[target, qid])
+            # drop the score and the query id to get the features
+            features = input_table.drop(columns=[score, qid])
 
         # construct the matrix of the features
         features = np.array(features)
@@ -193,14 +193,14 @@ class CSVtoLIBSVMFileFormat(knext.PythonNode):
             for i in range(features.shape[0]):
                 line = [f"{idx + 1}:{float(value)}" for idx, value in enumerate(features[i])]
                 line = " ".join(line)
-                line = (f"{discrete_target.iloc[i]} qid:{input_table[qid].iloc[i]} "
+                line = (f"{discrete_score.iloc[i]} qid:{input_table[qid].iloc[i]} "
                         f"{line} #kid:{input_table[docid].iloc[i]}")
                 libsvm.append(line)
         else:
             for i in range(features.shape[0]):
                 line = [f"{idx + 1}:{float(value)}" for idx, value in enumerate(features[i])]
                 line = " ".join(line)
-                line = f"{discrete_target.iloc[i]} qid:{input_table[qid].iloc[i]} {line}"
+                line = f"{discrete_score.iloc[i]} qid:{input_table[qid].iloc[i]} {line}"
                 libsvm.append(line)
 
         libsvm_format_df = pd.DataFrame(libsvm, columns=['LIBSVM File Format'])

@@ -6,9 +6,10 @@ import knime.extension as knext
 import pickle
 import numpy as np
 import pandas as pd
-from sklearn.datasets import load_svmlight_file
+from sklearn.model_selection import train_test_split
 from lightgbm import LGBMRanker
 from sklearn.metrics import ndcg_score
+
 
 # The node’s location in the Platform’s Node Repository
 category = knext.category(
@@ -19,6 +20,17 @@ category = knext.category(
     icon="icons/ranking_icon.png",
     after="fairness"
 )
+
+# Filter numeric columns visible in the column_param
+def is_numerical(column):
+    ktype = column.ktype == knext.int32() or column.ktype == knext.int64() or column.ktype == knext.double()
+    return ktype
+
+
+# Filter numeric columns visible in the column_param
+def is_int(column):
+    ktype = column.ktype == knext.int32() or column.ktype == knext.int64()
+    return ktype
 
 
 ###############################
@@ -33,12 +45,85 @@ class MyParametersList:
     Settings to configure how the node should work.
     """
 
+    score = knext.ColumnParameter(
+        label="Score",
+        description="""
+        Relevance score of the table. 
+
+         **Note**: The feature values need to be numerical.
+        """,
+        #port_index=0,
+        column_filter=is_numerical,
+        include_row_key=False,
+        include_none_column=False
+    )
+    qid = knext.ColumnParameter(
+        label="Query Id",
+        description=""" 
+        Query Id Column. 
+        Unlike search engine data, Query IDs and Document IDs are not always needed for specific use cases. 
+        However, we can treat the first column as queries and the second one as documents. 
+        One search query can be associated with multiple documents. The idea is that data in the first column can interact with many data points in the second column. 
+
+        **Note**: The feature values need to be integers. This column can't be None. 
+
+        """,
+        #port_index=0,
+        column_filter=is_int,
+        include_row_key=False,
+        include_none_column=False
+    )
+    # docid = knext.ColumnParameter(
+    #     label="Document Id",
+    #     description="""
+    #     Document Id Column.
+    #     Unlike search engine data, Query IDs and Document IDs are not always needed for specific use cases.
+    #     However, we can treat the first column as queries and the second one as documents.
+    #     One search query can be associated with multiple documents. The idea is that data in the first column can interact with many data points in the second column.
+    #     Should there be no documents IDs in the dataset, do not select this column.
+    #
+    #     **Note**: The feature values need to be integers. This column is optional.
+    #     """,
+    #     port_index=0,
+    #     column_filter=is_int,
+    #     include_row_key=False,
+    #     include_none_column=True
+    # )
+    features = knext.MultiColumnParameter(
+        label=" Features of the dataset",
+        description="""
+        List of columns representing the features to be analysed. 
+        The query id, the score and the document id (if any) should be removed from this list.
+        """,
+    )
+    check_bins = knext.BoolParameter(
+        label="Tick to use the bins to return the labels",
+        description="""
+            Since LambdaMART necessitates a discrete score (positive integers), if the score is not discrete, 
+            the values can be discretised according to the specified number of bins.
+
+            **Note**: Assuming the score values are already discrete, the node won't discretise the score if 
+            this value is equal to 1.
+            """,
+        default_value=False
+    )
+    bins_number = knext.IntParameter(
+        label="Enter the number of bins of the score values",
+        description=""" 
+        Number of bins to discretise the score. 
+
+        """,
+        default_value=1,
+        min_value=1
+    ).rule(knext.OneOf(check_bins, [False]), knext.Effect.DISABLE)
+
     split_size = knext.IntParameter(
         label="Select the proportion for the validation set",
-        description="Proportions for validation set split. Default value = 20",
-        min_value=1,
+        description="Proportion for validation set split. Default value = 20",
+        min_value=0,
         max_value=100,
-        default_value=20)
+        default_value=20
+    )
     check_seed = knext.BoolParameter(
         label="Tick to use the seed for reproducibility",
         description="""
@@ -67,11 +152,10 @@ class MyParametersList:
         default_value="gbdt",
         enum=["gbdt", "dart", "rf"]
     )
-
     importance_type = knext.StringParameter(
         label="Importance Type Selection",
         description="""
-        This parameter indicated the type of feature importance to be filled into feature_importances.
+        This parameter indicated the type of feature importance to be filled.
 
         GAIN = Result contains total gains of splits which use the feature;
         SPLIT = Result contains numbers of times the feature is used in a model;
@@ -79,22 +163,21 @@ class MyParametersList:
         default_value="gain",
         enum=["gain", "split"]
     )
-
     n_estimators = knext.IntParameter(
         label="Number of estimators",
-        description="Number of boosted trees to fit. Default value = 10",
+        description="Number of boosted trees to fit. Default value = 100",
         min_value=1,
-        default_value=100)
-
+        default_value=100
+    )
     learning_rate = knext.DoubleParameter(
         label="Enter the learning rate",
         description="Boosting learning rate; default value = 0.1",
-        default_value=0.1)
+        default_value=0.1
+    )
 
 
 # BinaryPortObjectSpecs have an ID that is used to ensure that only ports with equal ID can be connected.
 BINARY_PORT_ID = '24'
-
 
 @knext.node(name="LambdaMART Learner",
             node_type=knext.NodeType.LEARNER,
@@ -102,25 +185,26 @@ BINARY_PORT_ID = '24'
             category=category)
 @knext.input_table(
     name="Input Table",
-    description=
-    """
-    TODOTODOTODOTODOTODOTODOTODOTODOTODO
-    LightGBM doesn't require RankLib File format to work, ma qui lo usiamo.
+    description="""
+    Training set.
 
-    qui va detto che devono essere ordinati per qid
+    **Note**: Values need to be sorted by qId and docid if present.
     """, )
 @knext.output_binary(
     name="Data Model Output",
-    description=
-    """
-    TODOTODOTODOTODOTODOTODOTODOTODOTODO
+    description="""
+    Trained model.
+
     """,
     id=BINARY_PORT_ID)
 class LambdaMARTLearner(knext.PythonNode):
     """
 
-    TODOTODOTODOTODOTODOTODOTODOTODOTODO
+    LambdaMART is a methodology that converts the task of ranking into a problem of paired classification or regression.
+     The algorithms analyse a pair of items sequentially, determining a feasible arrangement for those items before
+     establishing the final sequence for the full list.
 
+    This node Build a gradient boosting model from the training set (X, y).
     https://lightgbm.readthedocs.io/en/latest/pythonapi/lightgbm.LGBMRanker.html
     """
 
@@ -129,7 +213,7 @@ class LambdaMARTLearner(knext.PythonNode):
     def configure(self, config_context: knext.ConfigurationContext,
                   input_table_schema: knext.Schema) -> knext.BinaryPortObjectSpec:
         config_context.set_warning(
-            "Warning: Before running the node, check that the data are sorted by qId.")
+            "Warning: Before running the node, check that the data are sorted by qId and docid if present.")
 
         return knext.BinaryPortObjectSpec(id=BINARY_PORT_ID)
 
@@ -137,49 +221,32 @@ class LambdaMARTLearner(knext.PythonNode):
         # convert the input table to pandas dataframe
         input_table = input_table.to_pandas()
 
+        # get the parameters
+        bins = self.parameters.bins_number
         split_size = self.parameters.split_size / 100
         split_seed = self.parameters.split_seed
+        qid = self.parameters.qid
+        ########## docid = self.parameters.docid
+        score = self.parameters.score
+        features = self.parameters.features
 
-        # get the training and validation sets
-        if split_seed >= 0:
-            validation_set = input_table.sample(frac=split_size, random_state=split_seed)
-        else:
-            validation_set = input_table.sample(frac=split_size)
+        # get the discrete scores according to the potential specified bins
+        if bins > 1:
+            input_table[score] = pd.cut(input_table[score], bins, labels=False, include_lowest=True)
 
-        # sort the sample data according to the index (as qId)
-        validation_set.sort_index()
-        # intersect to get the training set
-        training_set = pd.merge(input_table, validation_set, indicator=True, how='outer').query(
-            '_merge=="left_only"').drop(
-            '_merge', axis=1)
-
-        # convert the training set into txt data format
-        training_txt = 'training.txt'
-        training_set.to_csv(training_txt, sep='\t', index=False, header=False)
-
-        # split the data in input, output and qId
-        train_x, train_y, train_qid = load_svmlight_file(
-            f=training_txt,
-            dtype=np.float64,
-            zero_based='auto',
-            query_id=True,
-        )
-
-        # convert the validation set into txt data format
-        validation_txt = 'validation.txt'
-        validation_set.to_csv(validation_txt, sep='\t', index=False, header=False)
-
-        # split the data in input, output and qId
-        validation_x, validation_y, validation_qid = load_svmlight_file(
-            f=validation_txt,
-            dtype=np.float64,
-            zero_based='auto',
-            query_id=True,
-        )
+        train_x, validation_x, train_y, validation_y = train_test_split(input_table,
+                                                                        input_table[score],
+                                                                        test_size=split_size,
+                                                                        random_state=split_seed,
+                                                                        shuffle=False)  # qId e Kid must be sorted
 
         # get all unique qIds and the number of occurrences for each qId for both the training and validation sets
-        _unique_train_qid, grouped_train_qid = np.unique(train_qid, return_counts=True)
-        _unique_validation_qid, grouped_validation_qid = np.unique(validation_qid, return_counts=True)
+        grouped_train_qid = train_x.groupby(qid)[qid].count().to_numpy()
+        grouped_validation_qid = validation_x.groupby(qid)[qid].count().to_numpy()
+
+        # get the feature values
+        train_x = train_x[features]
+        validation_x = validation_x[features]
 
         # create the ranker
         ranker = LGBMRanker(
@@ -191,7 +258,7 @@ class LambdaMARTLearner(knext.PythonNode):
             n_estimators=self.parameters.n_estimators,
             force_row_wise=True,
             n_jobs=-1,
-            verbose=-1
+            #verbose=-1
         )
 
         # fit the model
@@ -219,14 +286,67 @@ class MyParametersList:
     Settings to configure how the node should work.
     """
 
+    # score = knext.ColumnParameter(
+    #     label="Score",
+    #     description="""
+    #     Relevance score of the table.
+    #
+    #      **Note**: The feature values need to be numerical.
+    #     """,
+    #     port_index=1,
+    #     column_filter=is_numerical,
+    #     include_row_key=False,
+    #     include_none_column=False
+    # )
+
+    qid = knext.ColumnParameter(
+        label="Query Id",
+        description=""" 
+        Query Id Column. 
+        Unlike search engine data, Query IDs and Document IDs are not always needed for specific use cases. 
+        However, we can treat the first column as queries and the second one as documents. 
+        One search query can be associated with multiple documents. The idea is that data in the first column can interact with many data points in the second column. 
+
+        **Note**: The feature values need to be integers. This column can't be None. 
+
+        """,
+        port_index=1,
+        column_filter=is_int,
+        include_row_key=False,
+        include_none_column=False
+    )
+
+    docid = knext.ColumnParameter(
+        label="Document Id",
+        description="""
+        Document Id Column.
+        Unlike search engine data, Query IDs and Document IDs are not always needed for specific use cases.
+        However, we can treat the first column as queries and the second one as documents.
+        One search query can be associated with multiple documents. The idea is that data in the first column can interact with many data points in the second column.
+        Should there be no documents IDs in the dataset, do not select this column.
+
+        **Note**: The feature values need to be integers. This column is optional.
+        """,
+        port_index=1,
+        column_filter=is_int,
+        include_row_key=False,
+        include_none_column=True
+    )
+
+    # features = knext.MultiColumnParameter(
+    #     label=" Features of the dataset",
+    #     description="""
+    #     List of columns representing the features to be analysed.
+    #     The query id, the score and the document id (if any) should be removed from this list.
+    #     """,
+    #     port_index=1,
+    # )
+
     k = knext.IntParameter(
         label="Enter the number of top@k documents",
         description="""
-        TODOTODOTODOTODO
-
-        The top@k documents 
-        Evaluates the trained LGBMRanker model on the validation set using the NDCG metric.
-
+        The number of top@k documents to be evaluated. The model evaluates the trained LGBMRanker model on the 
+        validation set using the NDCG metric.
         It evaluates the top@k documents of all query separately with nDCG metric. Recommended k are 1, 2, 3, 5 and 10"
         """,
         default_value=10,
@@ -243,54 +363,48 @@ BINARY_PORT_ID = '24'
             category=category)
 @knext.input_binary(
     name="Data Model Input",
-    description=
-    """
-    TODOTODOTODOTODOTODOTODOTODOTODOTODO
+    description="""
+    Trained LGBMRanker model.
     """,
     id=BINARY_PORT_ID
 )
 @knext.input_table(
     name="Test set input",
     description="""
-    TODOTODOTODOTODOTODOTODOTODOTODOTODO
+    Test set.
     """,
+)
+@knext.output_table(
+    name="NDCG score",
+    description="""
+    NDCG Value considering top@k documents per query separately. Closer to 0 means the top@k documents
+    considered are mostly irrelevant with respect to the query, on the other hand if NDCG is closer to 1
+    it means that the documents are mostly relevant to the query
+    """
 )
 @knext.output_table(
     name="Document Score Output",
     description="All documents individual score per query"
 )
-@knext.output_table(
-    name="Data output",
-    description="""
-        TODOTODOTODOTODOTODOTODOTODOTODOTODO
-    """
-)
-@knext.output_table(
-    name="NDCG score",
-    description="""
-    NDCG Value considering top@k documents per query separately. Closer to 0 means the top@k documents 
-    considered are mostly irrelevant with respect to the query, on the other hand if NDCG is closer to 1
-    it means that the documents are mostly relevant to the query
-    """
-)
+# @knext.output_table(
+#     name="Data output",
+#     description="""
+#     Trained LGBMRanker model.
+#     """
+# )
+
 class LambdaMARTPredictor(knext.PythonNode):
     """
 
-    TODOTODOTODOTODOTODOTODOTODOTODOTODO
+    LambdaMART is a methodology that converts the task of ranking into a problem of paired classification or regression.
+     The algorithms analyse a pair of items sequentially, determining a feasible arrangement for those items before
+     establishing the final sequence for the full list.
 
-    Evaluates the trained LGBMRanker model on the validation set using nDCG.
-
-        Parameters:
-         * model (LGBMRanker): Trained LGBMRanker model.
-         * df_x (DataFrame): Features of the validation set.
-         * df_y (DataFrame): Target of the validation set.
-
-    Normalized Discounted Cumulative Gain (NDCG) is a measure of ranking quality.
-    The NDCG is often used to evaluate the performance of a search engine, recommendation, or other information retrieval system.
-
-    return a Dictionary containing nDCG scores
-
+    This node evaluates the trained LGBMRanker model on the validation set using as a measure of ranking quality the
+    Normalized Discounted Cumulative Gain (nDCG). The NDCG is often used to evaluate the performance of a search engine,
+     recommendation, or other information retrieval system.
     https://lightgbm.readthedocs.io/en/latest/pythonapi/lightgbm.LGBMRanker.html
+
     """
 
     parameters = MyParametersList()
@@ -309,37 +423,46 @@ class LambdaMARTPredictor(knext.PythonNode):
         # load the trained model
         ranker = pickle.loads(trained_model)
 
-        # top@k documents to evaluate
-        k = self.parameters.k
+        # get the parameters
+        #score = self.parameters.score
+        score = test_set.columns[-1]
+        qid = self.parameters.qid
+        #features = self.parameters.features
+        k = self.parameters.k  # top@k documents to evaluate
+        docid = self.parameters.docid
 
-        # get the qids
-        qids = []
-        for item in test_set.values:
-            qids.append(int(str(item).split("qid:")[1].split(" ")[0]))
-        qids = list(set(qids))
+        features = list(test_set.columns)
+        if docid:
+            to_remove = [qid, score, docid]
+        else:
+            to_remove = [qid, score]
+        for item in to_remove:
+            features.remove(item)
 
-        predict_table = pd.DataFrame()
-        values_table = pd.DataFrame()
+        global_predict_table = pd.DataFrame()
+        #global_lambdas_table = pd.DataFrame()
         ndcg_table = []
 
-        for qid in qids:
-            # select only items with the given qid
-            qid_subset = test_set.loc[test_set[test_set.columns[0]].str.contains(rf'qid:{qid}\b')]
+        qids = test_set[qid].unique().tolist()
 
-            # convert the qid_subset into txt data format
-            qid_subset_txt = 'qid_subset.txt'
-            qid_subset.to_csv(qid_subset_txt, sep='\t', index=False, header=False)
+        for q_id in qids:
+            predict_table = pd.DataFrame()
+
+            # select only items with the given qid
+            qid_subset = test_set.loc[test_set[qid] == q_id]
 
             # split the data in input, output and qId
-            qid_subset_x, qid_subset_y, qid_subset_qid = load_svmlight_file(
-                f=qid_subset_txt,
-                dtype=np.float64,
-                zero_based='auto',
-                query_id=True,
-            )
+            qid_subset_x = qid_subset[features]
+            qid_subset_y = qid_subset[score]
+            #qid_subset_qid = qid_subset[qid]
 
             # return the predicted value for each sample
             qid_subset_lambdas = ranker.predict(qid_subset_x)
+            predict_table['lambdas'] = qid_subset_lambdas
+            ranking = np.argsort(-qid_subset_lambdas)
+            predict_table = qid_subset.iloc[ranking]
+            predict_table.reset_index(inplace=True, drop=True)
+            predict_table['ranking'] = predict_table.index + 1
 
             # convert in array
             target = np.asarray([qid_subset_y], dtype=float)
@@ -347,33 +470,35 @@ class LambdaMARTPredictor(knext.PythonNode):
 
             # evaluate the results
             ndcg = ndcg_score(y_true=target, y_score=lambdas, k=k)
-            ndcg_table.append([qid, ndcg])
+            ndcg_table.append([q_id, ndcg])
 
-            # get the document ids
-            if "kid:" in qid_subset.iloc[0][0]:
-                kids = []
-                for item in qid_subset.values:
-                    kid = str(item).split("#kid:")[1].split("'")[0]
-                    # kids.append(f"kId:{kid}")
-                    kids.append(kid)
-                subset_table = pd.concat([pd.Series(qid_subset_qid).astype('int32'), pd.Series(lambdas[0]), pd.Series(kids).astype('int32')], axis=1)
-                subset_table.columns = ['qId', 'lambda', 'kId']
-            else:
-                subset_table = pd.concat([pd.Series(qid_subset_qid).astype('int32'), pd.Series(lambdas[0])], axis=1)
-                subset_table.columns = ['qId', 'lambda']
+            # if docid:
+            #     docids = qid_subset[docid]
+            #     lambdas_table = pd.concat(
+            #         [qid_subset_qid.astype('int32'), pd.Series(lambdas[0]), docids.astype('int32')],
+            #         axis=1)
+            #     lambdas_table.columns = ['qId', 'lambda', 'docId']
+            # else:
+            #     lambdas_table = pd.concat([qid_subset_qid.astype('int32'), pd.Series(lambdas[0])], axis=1)
+            #     lambdas_table.columns = ['qId', 'lambda']
 
-            subset_table.sort_values(by='lambda', ascending=False, inplace=True)
-            subset_table.reset_index(inplace=True, drop=True)
-            subset_table.insert(loc=1, column='ranking', value=subset_table.index + 1)
-            subset_table['ranking'] = subset_table['ranking'].astype('int32')
-            subset_table.drop(['lambda'], axis=1, inplace=True)
-            predict_table = pd.concat([predict_table, subset_table], axis=0)
-            qid_subset.reset_index(drop=True, inplace=True)
-            all_table = pd.concat([qid_subset, pd.Series(subset_table['ranking']).to_frame()], axis=1)
-            values_table = pd.concat([values_table, all_table])
+            # lambdas_table.sort_values(by='lambda', ascending=False, inplace=True)
+            # lambdas_table.reset_index(inplace=True, drop=True)
+            # lambdas_table.insert(loc=1, column='ranking', value=lambdas_table.index + 1)
+            # lambdas_table['ranking'] = lambdas_table['ranking'].astype('int32')
+            # lambdas_table.drop(['lambda'], axis=1, inplace=True)
 
-        predict_table.reset_index(drop=True, inplace=True)
-        values_table.reset_index(drop=True, inplace=True)
-        ndcg_table = pd.DataFrame(ndcg_table, columns=['qId', 'ndcg'])
+            global_predict_table = pd.concat([global_predict_table, predict_table], axis=0)
+            #qid_subset.reset_index(drop=True, inplace=True)
+            # all_table = pd.concat([qid_subset, pd.Series(subset_table['ranking']).to_frame()], axis=1)
+            # values_table = pd.concat([values_table, all_table])
 
-        return knext.Table.from_pandas(predict_table), knext.Table.from_pandas(values_table), knext.Table.from_pandas(ndcg_table)
+        global_predict_table.reset_index(drop=True, inplace=True)
+        global_predict_table.drop(score, axis=1, inplace=True)
+        #values_table.reset_index(drop=True, inplace=True)
+        ndcg_table = pd.DataFrame(ndcg_table, columns=['qId', 'nDCG'])
+
+        # return knext.Table.from_pandas(global_predict_table), knext.Table.from_pandas(values_table), knext.Table.from_pandas(
+        #     ndcg_table)
+
+        return knext.Table.from_pandas(ndcg_table), knext.Table.from_pandas(global_predict_table)
