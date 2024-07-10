@@ -246,12 +246,12 @@ class MyParameters:
         Because LFR wants a binary label over a numerical score, this threshold establishes whether an occurrence is 
         positive or negative based on its score. Positive scores are assigned when the criteria is met, while negative 
         scores when not.
-        Default = 0.8 if [0,1] 
+        Default = 0.0 
         
         """,
         min_value=0,
         max_value=1,
-        default_value=0.8,
+        default_value=0.0,
     )
 
     k = knext.IntParameter(
