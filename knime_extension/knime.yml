@@ -1,0 +1,15 @@
+group_id: findhr.knime
+name: nodes_extension # Will be concatenated with the group_id to an ID
+author: Daniela Rotelli
+vendor: Università di Pisa, Pisa, Italy
+description: FINDHR Knime Nodes Extension # Human readable bundle name / description
+long_description: KNIME nodes implemented within the FINDHR project founded by the European Union’s Horizon Europe (Grant agreement N. 101070212)
+version: 0.1.0 # Version of this Python node extension
+license_file: LICENSE.TXT # Best practice: put your LICENSE.TXT next to the knime.yml; otherwise you would need to change to path/to/LICENSE.txt
+extension_module: findhr_nodes_extensions # The .py Python module containing the nodes of your extension
+env_yml_path: findhr_nodes_env.yml # This is necessary for bundling, but not needed during development
+  # osx-64: <env_for_intel_mac>
+  # osx-arm64: findhr_env.yml
+  # linux-64: <env_for_linux>
+  # win-64: <env_for_win>
+
