@@ -49,7 +49,7 @@ class MyParametersList:
     qid_column = knext.ColumnParameter(
         label="Column of the query Id",
         description=""" 
-          TODOTODO
+          Column of the query Id.
            """,
         port_index=1,
         column_filter=is_int,
@@ -85,15 +85,6 @@ class MyParametersList:
         min_value=2
     ).rule(knext.OneOf(check_samples, [False]), knext.Effect.DISABLE)
 
-    check_kid = knext.BoolParameter(
-        label="Tick to select a document to explain",
-        description="""
-        
-        TODO        
-        """,
-        default_value=False
-    )
-
     # this parameter gets disabled if check_kid is False and enabled if True
     kid_column = knext.ColumnParameter(
         label="Column of the document Id",
@@ -107,7 +98,7 @@ class MyParametersList:
         column_filter=is_int,
         include_row_key=True,
         include_none_column=False
-    ).rule(knext.OneOf(check_kid, [False]), knext.Effect.DISABLE)
+    )
 
     # this parameter gets disabled if check_kid is False and enabled if True
     kid = knext.IntParameter(
@@ -118,7 +109,7 @@ class MyParametersList:
         """,
         default_value=0,
         min_value=0
-    ).rule(knext.OneOf(check_kid, [False]), knext.Effect.DISABLE)
+    )
 
 
     @staticmethod
@@ -145,28 +136,28 @@ BINARY_PORT_ID = '24'
 @knext.input_table(
     "Input Table",
     """
-    TODOTODO
+    Test set.
     """, )
 @knext.output_table(
-    "TODO",
+    "Scores",
     """
-    TODO
+    Scores of the feature importance.
 
     """, )
 class ShapExplain(knext.PythonNode):
     """
 
-    Post-hoc ranking explainer using SHAP (SHapley Additive exPlanations) to provide feature importance
-    scores for a ranking model. Aggregates feature importance over the top-k relevant documents.
+    Post-hoc ranking explainer that uses SHAP (SHapley Additive exPlanations) to provide feature importance scores
+    or a ranking model. This node aggregates feature importance over the top-k relevant documents and uses the
+    SHAP library's KernelExplainer (https://christophm.github.io/interpretable-ml-book/shapley.html#shapley)
 
-    Attributes:
-    -----------
-    background_data : ndarray
-        The background data used to initialize the SHAP explainer.
-    model : Callable
-        The model to be explained.
-    shap_explainer : shap.KernelExplainer
-        The SHAP explainer initialised with the model and background data.
+    This implementation is based on:
+    https://github.com/MariaHeuss/RankingShap/blob/main/approaches/pointwise_shap.py
+
+    This node has two input ports, one configured as a ‘bytes-serialised port object’ to take in input the ranking
+    model, and the other of type ‘table’ for the test set for which to calculate the feature importance scores.
+    As output, we implemented one output port so that the node can return the scores of the feature importance to be
+    visualised with a bar chart node.
     """
 
     parameters = MyParametersList()
