@@ -20,6 +20,7 @@ category = knext.category(
     after="matching"
 )
 
+
 # Filter numeric columns visible in the column_param
 def is_numerical(column):
     ktype = column.ktype == knext.int32() or column.ktype == knext.int64() or column.ktype == knext.double()
@@ -50,9 +51,9 @@ class MyParametersList:
         Relevance score of the table. 
 
         **Note**: The feature values need to be integer for ranking task. To discretise values, please set the number of bins. 
-         
+
         """,
-        #port_index=0,
+        # port_index=0,
         column_filter=is_numerical,
         include_row_key=False,
         include_none_column=False
@@ -69,7 +70,7 @@ class MyParametersList:
         **Note**: The feature values need to be integers. This column can't be None. 
 
         """,
-        #port_index=0,
+        # port_index=0,
         column_filter=is_int,
         include_row_key=False,
         include_none_column=False
@@ -94,7 +95,6 @@ class MyParametersList:
             """,
         default_value=False
     )
-
 
     top_k = knext.IntParameter(
         label="Enter the number of top@k documents",
@@ -171,6 +171,7 @@ class MyParametersList:
 
 # BinaryPortObjectSpecs have an ID that is used to ensure that only ports with equal ID can be connected.
 BINARY_PORT_ID = '24'
+
 
 @knext.node(name="LambdaMART Learner",
             node_type=knext.NodeType.LEARNER,
@@ -261,7 +262,6 @@ class LambdaMARTLearner(knext.PythonNode):
             n_jobs=-1,
         )
 
-
         # fit the model
         ranker.fit(
             X=train_x,
@@ -288,16 +288,16 @@ class MyParametersList:
     """
 
     score = knext.ColumnParameter(
-         label="Score",
-         description="""
+        label="Score",
+        description="""
          Relevance score of the table.
-    
+
           **Note**: The feature values need to be numerical.
          """,
-         port_index=1,
-         column_filter=is_numerical,
-         include_row_key=False,
-         include_none_column=False
+        port_index=1,
+        column_filter=is_numerical,
+        include_row_key=False,
+        include_none_column=False
 
     )
 
@@ -348,12 +348,12 @@ class MyParametersList:
     )
 
     features = knext.MultiColumnParameter(
-         label=" Features of the dataset",
-         description="""
+        label=" Features of the dataset",
+        description="""
          List of columns representing the features to be analysed.
          The query id, the score and the document id (if any) should be removed from this list.
          """,
-         port_index=1,
+        port_index=1,
     )
 
     top_k = knext.IntParameter(
@@ -362,7 +362,7 @@ class MyParametersList:
         The number of top@k documents to be evaluated. The model evaluates the trained LGBMRanker model on the 
         validation set using the NDCG metric.
         It evaluates the top@k documents of all query separately with nDCG metric. Recommended k are 1, 2, 3, 5 and 10
-        
+
         **Note**: This value must be the same as in the LambdaMART Learner node."
         """,
         default_value=10,
@@ -418,7 +418,6 @@ BINARY_PORT_ID = '24'
 
     """,
     id=BINARY_PORT_ID)
-
 class LambdaMARTPredictor(knext.PythonNode):
     """
 
@@ -456,15 +455,14 @@ class LambdaMARTPredictor(knext.PythonNode):
         features = self.parameters.features
         top_k = self.parameters.top_k  # top@k documents to evaluate
 
-
         # get the discrete scores according to the specified score
         if tick_bins:
             test_set[score] = test_set.groupby(qid)[score].rank("dense", ascending=False)
 
-        #test_set['score'] = test_set['score'].apply(lambda x: x if x <= top_k else top_k+1)
+        # test_set['score'] = test_set['score'].apply(lambda x: x if x <= top_k else top_k+1)
 
         global_predict_table = pd.DataFrame()
-        #global_lambdas_table = pd.DataFrame()
+        # global_lambdas_table = pd.DataFrame()
         ndcg_table = []
 
         qids = test_set[qid].unique().tolist()
@@ -478,7 +476,7 @@ class LambdaMARTPredictor(knext.PythonNode):
             # split the data in input, output and qId
             qid_subset_x = qid_subset[features]
             qid_subset_y = qid_subset[score]
-            #qid_subset_qid = qid_subset[qid]
+            # qid_subset_qid = qid_subset[qid]
 
             # return the predicted value for each sample
             qid_subset_lambdas = ranker.predict(qid_subset_x)
@@ -497,16 +495,13 @@ class LambdaMARTPredictor(knext.PythonNode):
             ndcg_table.append([q_id, ndcg])
 
             global_predict_table = pd.concat([global_predict_table, predict_table], axis=0)
-            #qid_subset.reset_index(drop=True, inplace=True)
+            # qid_subset.reset_index(drop=True, inplace=True)
             # all_table = pd.concat([qid_subset, pd.Series(subset_table['ranking']).to_frame()], axis=1)
             # values_table = pd.concat([values_table, all_table])
 
         global_predict_table.reset_index(drop=True, inplace=True)
         global_predict_table.drop(score, axis=1, inplace=True)
-        #values_table.reset_index(drop=True, inplace=True)
+        # values_table.reset_index(drop=True, inplace=True)
         ndcg_table = pd.DataFrame(ndcg_table, columns=['qId', 'nDCG'])
-
-        # return knext.Table.from_pandas(global_predict_table), knext.Table.from_pandas(values_table), knext.Table.from_pandas(
-        #     ndcg_table)
 
         return knext.Table.from_pandas(ndcg_table), knext.Table.from_pandas(global_predict_table), pickle.dumps(ranker)

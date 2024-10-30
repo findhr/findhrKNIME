@@ -12,4 +12,3 @@ env_yml_path: findhr_nodes_env.yml # This is necessary for bundling, but not nee
   # osx-arm64: findhr_env.yml
   # linux-64: <env_for_linux>
   # win-64: <env_for_win>
-

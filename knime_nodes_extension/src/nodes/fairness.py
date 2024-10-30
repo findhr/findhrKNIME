@@ -8,7 +8,6 @@ import numpy as np
 import pickle
 from src.classes.lfr_class import LearningFairRepresentation
 
-
 # The node’s location in the Platform’s Node Repository
 category = knext.category(
     path="/findhr_extension",
@@ -221,7 +220,6 @@ class LFRFit(knext.PythonNode):
         else:
             seed = None
 
-
         model = LearningFairRepresentation(cluster=k,
                                            weight_ax=ax,
                                            weight_ay=ay,
@@ -338,7 +336,6 @@ class LFRTransform(knext.PythonNode):
 
     def execute(self, exec_context: knext.ExecutionContext, trained_model: knext.BinaryPortObjectSpec,
                 input_table: knext.Table) -> knext.Table:
-
         # convert the input table to pandas dataframe
         data = input_table.to_pandas()
 

@@ -1,4 +1,4 @@
-from typing import Callable, Any, List
+from typing import Callable, List
 
 import shap
 from numpy import ndarray
@@ -16,13 +16,13 @@ class ShapExplainer:
         The background data used to initialize the SHAP explainer.
     model : Callable
         The ranking model to be explained.
-    shap_explainer : shap.KernelExplainer
-        The SHAP explainer initialized with the ranking model and background data.
+    feature_names : list
+        The list of feature names.
 
     Methods:
     --------
     get_query_explanation(query_features: DataFrame, num_explanation: Any = None, normalize: bool = False) -> ndarray:
-        Returns an aggregated explanation of the top-k relevant documents' feature importances.
+        Returns an aggregated explanation of the top-k relevant documents' feature importance.
 
     Source:
     -------
@@ -33,16 +33,6 @@ class ShapExplainer:
     def __init__(self, model: Callable, background_data: ndarray, feature_names: List = None):
         """
         Initializes the PostHoc_explainer with a model, background data, and feature names.
-
-        Parameters:
-        -----------
-        background_data : Union[ndarray, None]
-            Background data sampled from the training dataset. This can be used for reference
-            when explaining predictions.
-        model : Union[Callable, None]
-            The ranking model for which post-hoc explanations are being generated.
-        feature_names:
-
         """
 
         if feature_names is None:
@@ -64,11 +54,7 @@ class ShapExplainer:
         -----------
         query_features : ndarray
             The feature matrix for the query documents to be explained.
-        num_explanation: Any
-            Establish the number of explanation vector to generate. if "int" generate the n explanation vectors for the
-            most n relevant documents, if "float" is selected we considered the n% most relevant documents
-        normalize: bool
-            If true we divide the explanation vector by the sum of vector in absolute values
+
         Returns:
         --------
         ndarray

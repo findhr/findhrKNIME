@@ -10,7 +10,6 @@ import shap
 from src.classes.shap_class import ShapExplainer
 from src.utils.shap_utils import calculate_all_query_explanations
 
-
 # The node’s location in the Platform’s Node Repository
 category = knext.category(
     path="/findhr_extension",
@@ -26,7 +25,6 @@ category = knext.category(
 def is_numerical(column):
     ktype = column.ktype == knext.int32() or column.ktype == knext.int64() or column.ktype == knext.double()
     return ktype
-
 
 # Filter numeric columns visible in the column_param
 def is_int(column):
@@ -90,7 +88,7 @@ class MyParametersList:
         label="Column of the document Id",
         description=""" 
         Document Id Column to be used to select the document to explain.
-        
+
         **Note** Using RowID implies starting to count from 0 despite the RowID number indicated in the RowID column. 
         Please consider to use the RowID node before to generate new ordered RowIds. 
         """,
@@ -105,12 +103,11 @@ class MyParametersList:
         label="Enter the Id of the document to explain",
         description=""" 
         Document Id to be used to select the document to explain.
-        
+
         """,
         default_value=0,
         min_value=0
     )
-
 
     @staticmethod
     def validate(values):
@@ -121,6 +118,7 @@ class MyParametersList:
 
 # BinaryPortObjectSpecs have an ID that is used to ensure that only ports with equal ID can be connected.
 BINARY_PORT_ID = '24'
+
 
 @knext.node(name="SHAP Explainer",
             node_type=knext.NodeType.MANIPULATOR,
@@ -190,8 +188,9 @@ class ShapExplain(knext.PythonNode):
         # improve the performance of the model
         model = model.booster_
 
-        # instantiate the model with a Collable, a ndarray and the list of feature names
-        explainer = ShapExplainer(model=model.predict, background_data=background[feature_names].to_numpy(), feature_names=feature_names)
+        # instantiate the model with a Callable, a ndarray and the list of feature names
+        explainer = ShapExplainer(model=model.predict, background_data=background[feature_names].to_numpy(),
+                                  feature_names=feature_names)
 
         # explain one single document at a time
         if kid >= 0:
@@ -203,7 +202,7 @@ class ShapExplain(knext.PythonNode):
             eval_data = background
 
         # add the qid to the features
-        qid_feature_names = [qid_column]+feature_names
+        qid_feature_names = [qid_column] + feature_names
         eval_data = eval_data[qid_feature_names]
 
         explanation = calculate_all_query_explanations(qid_column=qid_column, explainer=explainer, eval_data=eval_data)
